@@ -404,7 +404,7 @@
   .o-item:last-child{border-bottom:0}
   .o-n{font:400 17px/22px var(--f-text)}
   .o-d{font:400 15px/20px var(--f-text);color:var(--mute);white-space:nowrap}
-  .o-voltar{position:absolute;left:var(--s3);top:calc(var(--s5) + env(safe-area-inset-top));display:flex;align-items:center;gap:5px;padding:6px 8px;color:var(--blue);font:400 17px/22px var(--f-text)}
+  .o-voltar{position:fixed;z-index:5;width:auto;left:4px;top:max(env(safe-area-inset-top),4px);height:44px;display:flex;align-items:center;gap:5px;padding:0 8px;color:var(--blue);font:400 17px/22px var(--f-text)}
   .o-voltar .chevL{width:11px;height:19px}
   .onb{position:relative}
   .onb .o-dots{margin-top:6px}
@@ -449,12 +449,12 @@
     .ap-onda,.ap-brilho::after{display:none}
   }
   /* ---------- tour ---------- */
-  .tour{min-height:var(--tela);display:flex;flex-direction:column;padding:calc(var(--s3) + env(safe-area-inset-top)) 0 calc(var(--s6) + env(safe-area-inset-bottom))}
+  .tour{height:var(--tela);overflow:hidden;display:flex;flex-direction:column;padding:calc(var(--s3) + env(safe-area-inset-top)) 0 calc(var(--s6) + env(safe-area-inset-bottom))}
   .tv-topo{display:flex;justify-content:flex-end;align-items:center;padding:0 var(--s3);min-height:44px}
   .tv-pular{color:var(--mute)}
-  .tv-trilho{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  .tv-trilho{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
   .tv-trilho::-webkit-scrollbar{display:none}
-  .tv-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 var(--s6)}
+  .tv-slide{flex:0 0 100%;min-height:0;overflow:hidden;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 var(--s6)}
   .tv-slide h2{margin:var(--s6) 0 var(--s2);font:700 28px/34px var(--f-disp);text-wrap:balance}
   .tv-slide p{margin:0;max-width:330px;color:var(--mute);font:400 17px/23px var(--f-text);text-wrap:pretty}
   .tv-slide h2,.tv-slide p{opacity:0;transform:translateY(10px);transition:opacity .5s ease .15s,transform .5s ease .15s}
@@ -466,6 +466,7 @@
   .tv-slide.ativo .tv-passos li{opacity:1;transform:none}
   .tv-passos b{flex:0 0 16px;color:var(--ring);font:600 16px/21px var(--f-text);font-variant-numeric:tabular-nums}
   .tv-dots{margin:var(--s5) 0}
+  @media (max-height:830px){ .tv-slide h2{margin:var(--s4) 0 var(--s2);font-size:26px;line-height:31px} .tv-passos{gap:10px} .tv-passos li{font-size:15px;line-height:20px} .tv-dots{margin:var(--s3) 0} }
   .tv-acoes{padding:0 var(--s5)}
   .tv-card{width:100%;background:var(--cell);border-radius:22px;box-shadow:0 10px 34px rgba(0,0,0,.09);padding:var(--s3) var(--s4);text-align:left}
   .tv-card .avatar{width:28px;height:28px;font-size:12px}
@@ -583,7 +584,7 @@
   .sp-nome span{display:inline-block;opacity:0;animation:spLetra .6s cubic-bezier(.2,.8,.2,1) calc(.75s + var(--i) * .035s) forwards}
   @keyframes spLetra{from{opacity:0;transform:translateY(12px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
 
-  .pf{position:relative;min-height:var(--tela);display:flex;flex-direction:column;align-items:center;padding:calc(28px + env(safe-area-inset-top)) var(--s6) calc(40px + env(safe-area-inset-bottom));overflow:hidden;
+  .pf{position:relative;min-height:var(--tela);display:flex;flex-direction:column;align-items:center;padding:calc(20px + env(safe-area-inset-top)) var(--s6) calc(24px + env(safe-area-inset-bottom));overflow:hidden;
     animation:pfEntra .7s cubic-bezier(.2,.8,.2,1)}
   @keyframes pfEntra{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
   .pf-luz{position:absolute;left:50%;top:38%;width:780px;height:780px;margin:-390px 0 0 -390px;border-radius:50%;pointer-events:none;
@@ -614,7 +615,7 @@
   @keyframes apKen{from{transform:scale(1.3)}to{transform:scale(1.1)}}
   .ap-veu{position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.35) 40%,rgba(255,255,255,.92) 100%)}
   .ap1 > *:not(.ap-fundo):not(.ap-veu){position:relative}
-  .ap1 .o-voltar{position:absolute}
+  .ap1 > .o-voltar,.o-voltar{position:fixed!important}
   .ap1 .ap-foto .avatar{width:148px;height:148px;border-radius:36px;box-shadow:0 24px 60px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.6)}
   .ap1 .ap-onda{border-radius:36px;border-color:var(--blue)}
   .ap-foto .ap-brilho{position:absolute;inset:0;z-index:2;border-radius:36px;overflow:hidden;pointer-events:none}
@@ -1303,6 +1304,17 @@ async function firebaseStore(){
     async add(c, o){ const ref = fs.doc(col(c)); fs.setDoc(ref, o).catch(falhou); return ref.id; },
     async set(c, id, o){ fs.setDoc(fs.doc(col(c), id), o, {merge: true}).catch(falhou); },
     async del(c, id){ fs.deleteDoc(fs.doc(col(c), id)).catch(falhou); },
+    // pergunta direto ao servidor (não à cópia do celular) se a casa ainda não tem tarefas
+    async precisaSemente(){
+      const [t, p] = await Promise.all([fs.getDocsFromServer(col('tasks')), fs.getDocFromServer(fs.doc(col('perfis'), 'casa'))]);
+      return t.empty && !(p.exists() && p.data().semente);
+    },
+    async semear(lista){
+      const b = fs.writeBatch(db);
+      lista.forEach(([id, o]) => b.set(fs.doc(col('tasks'), id), o));
+      b.set(fs.doc(col('perfis'), 'casa'), {semente: true}, {merge: true});
+      await b.commit();
+    },
   };
 }
 
@@ -2099,7 +2111,7 @@ function avisoErro(msg){ vibrar([20, 60, 20]); pilula(`${ICO_ALERTA}<span>${msg}
     const t = document.createElement('span'); t.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; t.textContent = 'a';
     document.documentElement.appendChild(t);
     const px = parseFloat(getComputedStyle(t).fontSize); t.remove();
-    if (CSS.supports('font', '-apple-system-body') && px > 17) { const z = Math.min(1.25, px / 17).toFixed(3); document.documentElement.style.zoom = z; document.documentElement.style.setProperty('--z', z); }
+    if (CSS.supports('font', '-apple-system-body') && px > 17) { /* desligado: com letra maior as telas cheias passavam do tamanho da tela */ }
   } catch {}
 })();
 window.addEventListener('online', avisoConexao);
@@ -2617,6 +2629,15 @@ function tourLoop(i){
     sl.querySelector('.tv-mock')?.getAnimations({subtree: true}).forEach(a => { try { a.currentTime = 0; a.play(); } catch {} });
   }, TOUR_CICLO[i]);
 }
+/* a apresentação cabe sempre numa tela: se faltar altura, o desenho de cima encolhe */
+function tourCaber(){
+  document.querySelectorAll('.tv-slide').forEach(sl => {
+    const m = sl.querySelector('.tv-mock'); if (!m) return;
+    m.style.zoom = ''; const sobra = sl.scrollHeight - sl.clientHeight;
+    if (sobra > 0) m.style.zoom = Math.max(.55, (m.offsetHeight - sobra - 6) / m.offsetHeight).toFixed(3);
+  });
+}
+addEventListener('resize', () => document.querySelector('.tour') && tourCaber());
 function tourMarcar(i){
   const n = document.querySelectorAll('.tv-slide').length;
   if (i !== tourIdx){ tourIdx = i; if (i === 0) tourReal(); else { tourSeq.forEach(clearTimeout); tourSeq = []; } if (i === 2) somNotificacoes(); else if (i === 3){ somParar(); mktReset(); } else somParar(); tourLoop(i); }
@@ -2723,7 +2744,7 @@ function render(){
     $('#view').dataset.cena = cena;
     if (cena === 'perfis' || cena === 'splash') window.scrollTo(0, 0);
     $('#view').innerHTML = S.onb ? viewOnboarding() : S.apres ? viewApresentacao() : S.splash ? viewSplash() : viewPerfis();
-    if (cena === 'aptour') setTimeout(() => { tourIdx = -1; tourMarcar(0); }, 0);   // começa a animação da 1ª tela
+    if (cena === 'aptour') setTimeout(() => { tourCaber(); tourIdx = -1; tourMarcar(0); }, 0);   // começa a animação da 1ª tela
     return;
   }
   $('#view').dataset.cena = '';
@@ -3531,6 +3552,16 @@ async function start(){
     }
   }
   COLS.forEach(c => store.sub(c, arr => { S[c] = S.demo?.extra?.[c] ? [...arr, ...S.demo.extra[c]] : arr; S.carregado.add(c); render(); }));
+  if (store.mode === 'firebase'){
+    // primeira vez da família: coloca as tarefas da casa (uma vez só, ids fixos)
+    (async function semente(tent = 0){
+      try {
+        if (!await store.precisaSemente()) return;
+        const now = Date.now();
+        await store.semear(TAREFAS_DA_CASA.map((t, i) => ['base-' + String(i).padStart(2, '0'), {pool: [], offset: 0, note: '', ...t, created: now + i}]));
+      } catch { if (tent < 5) setTimeout(() => semente(tent + 1), 4000); }
+    })();
+  }
   avisoConexao();
   setTimeout(() => S.pronto = true, 1200);   // não anima o que já estava concluído ao abrir
   render();
