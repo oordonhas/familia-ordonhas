@@ -10,16 +10,30 @@
    ===================================================================== */
 import webpush from 'web-push';
 
-const {
-  FIREBASE_API_KEY: KEY, FIREBASE_PROJECT_ID: PROJ, CASA_CODIGO: CASA,
-  VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT,
-} = process.env;
+/* Limpa o que vier colado nos Secrets: espaços, quebras de linha, aspas,
+   e um "NOME=" ou "Secret:" que tenha vindo junto sem querer. */
+const limpa = (v, chave) => {
+  let x = String(v || '').replace(/[\s"'`]/g, '');
+  if (chave) x = x.replace(/=+$/, '').replace(/^.*[:=]/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  else x = x.replace(/^(Secret|Segredo):/i, '').replace(/^[A-Z_]+=/, '');
+  return x;
+};
+const env = process.env;
+const KEY = limpa(env.FIREBASE_API_KEY), PROJ = limpa(env.FIREBASE_PROJECT_ID), CASA = limpa(env.CASA_CODIGO);
+/* a chave pública não é segredo: se a colada vier estragada, usa a mesma do app */
+const PUB_APP = 'BGQmDs2r1RqHIrdkEcv5b4hZibENfxGOYRCrCJ4v6RgbyarJlOBzwwdVG8jdP9qkNSl7jugAP-KVMUFlMckCbMg';
+let VAPID_PUBLIC = limpa(env.VAPID_PUBLIC, true);
+if (VAPID_PUBLIC.length !== 87) { console.log(`VAPID_PUBLIC com ${VAPID_PUBLIC.length} caracteres (esperado 87) — usando a chave pública do app.`); VAPID_PUBLIC = PUB_APP; }
+const VAPID_PRIVATE = limpa(env.VAPID_PRIVATE, true);
+if (VAPID_PRIVATE && VAPID_PRIVATE.length !== 43) console.log(`Atenção: VAPID_PRIVATE com ${VAPID_PRIVATE.length} caracteres (esperado 43). Cole de novo no GitHub.`);
+let VAPID_SUBJECT = limpa(env.VAPID_SUBJECT).replace(/^.*?(mailto:)/i, 'mailto:');
+if (!/^(mailto:|https:)/.test(VAPID_SUBJECT)) VAPID_SUBJECT = 'mailto:phelipiordonhas@gmail.com';
 const modo = process.argv[2] || 'novas';
 
 for (const [n, v] of Object.entries({FIREBASE_API_KEY: KEY, FIREBASE_PROJECT_ID: PROJ, CASA_CODIGO: CASA, VAPID_PUBLIC, VAPID_PRIVATE})) {
   if (!v) { console.error(`Falta o Secret ${n} no GitHub.`); process.exit(1); }
 }
-webpush.setVapidDetails(VAPID_SUBJECT || 'mailto:nossacasa@example.com', VAPID_PUBLIC, VAPID_PRIVATE);
+webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
 /* ---------- mesmas pessoas e regras do app (manter igual ao index.html) ---------- */
 const MEMBERS = [
