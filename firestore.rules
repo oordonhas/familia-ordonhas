@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Regras do Firestore da Família Ordonhas.
+// Cole isto em: Firebase → Firestore Database → Regras → Publicar.
+//
+// Só quem sabe o código da casa (comprido e aleatório) consegue ler ou salvar.
+// Ninguém consegue listar as casas pra descobrir o código.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /casas/{casa}/{colecao}/{doc} {
+      allow read, write: if casa.size() >= 16
+        && colecao in ['tasks', 'done', 'shop', 'regras', 'perfis', 'trocas', 'inscricoes'];
+    }
+  }
+}
