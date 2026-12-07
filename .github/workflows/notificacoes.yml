@@ -1,0 +1,46 @@
+name: Notificações da casa
+
+on:
+  schedule:
+    - cron: '7 11 * * *'    # 8h07 (horário de Brasília) — o que cada um tem pro dia (fora do minuto 0, que atrasa mais)
+    - cron: '7 23 * * *'    # 20h07 (horário de Brasília) — lembrete do que ficou pendente
+    - cron: '*/5 * * * *'   # a cada 5 min — tarefa nova adicionada pra alguém
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'Qual envio testar'
+        required: true
+        default: 'manha'
+        type: choice
+        options: [manha, noite, novas]
+
+concurrency:
+  group: notificacoes
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: America/Sao_Paulo
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      CASA_CODIGO: ${{ secrets.CASA_CODIGO }}
+      VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+      VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - name: Escolher o envio
+        id: modo
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "modo=${{ inputs.modo }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "7 11 * * *" ]; then echo "modo=manha" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "7 23 * * *" ]; then echo "modo=noite" >> "$GITHUB_OUTPUT"
+          else echo "modo=novas" >> "$GITHUB_OUTPUT"; fi
+      - run: node scripts/notificar.mjs ${{ steps.modo.outputs.modo }}

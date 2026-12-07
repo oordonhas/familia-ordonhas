@@ -1,0 +1,22 @@
+name: Manter as notificações ligadas
+
+# O GitHub desliga os envios agendados se o repositório ficar 60 dias sem mudança.
+# Uma vez por mês isso aqui faz um "commit vazio" pra ele continuar ligado.
+on:
+  schedule:
+    - cron: '23 14 1 * *'   # dia 1 de cada mês
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  manter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "familia-ordonhas"
+          git config user.email "familia-ordonhas@users.noreply.github.com"
+          git commit --allow-empty -m "manter as notificações ligadas"
+          git push
