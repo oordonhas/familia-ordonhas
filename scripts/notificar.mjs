@@ -86,7 +86,8 @@ function dataCurta(key) {
   const [y, m, d] = key.split('-').map(Number), dt = new Date(y, m - 1, d);
   return DAYS[dt.getDay()].toLowerCase() + ', dia ' + d;
 }
-const lista = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+// separa com " · ": nomes como "Limpar a cozinha e a lavanderia" já têm "e" no meio
+const lista = a => a.join(' · ');
 
 /* ---------- Firestore (API REST) ---------- */
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/casas/${encodeURIComponent(CASA)}`;
@@ -129,12 +130,16 @@ async function enviar(memberId, payload) {
       await webpush.sendNotification(JSON.parse(s.sub), JSON.stringify(payload), {TTL: 6 * 3600, urgency: 'high'});
       console.log(`→ ${memberId}: ${payload.title} — ${payload.body}`);
     } catch (e) {
-      if (e.statusCode === 404 || e.statusCode === 410) { await apagar('inscricoes', s.id); console.log(`inscrição antiga removida (${memberId})`); }
+      if (e.statusCode === 404 || e.statusCode === 410) { await apagar('inscricoes', s.id); inscricoes = inscricoes.filter(x => x !== s); console.log(`inscrição antiga removida (${memberId})`); }
       else console.error(`falha enviando pra ${memberId}:`, e.statusCode || '', e.body || e.message);
     }
   }
   if (!subs.length) console.log(`(${memberId} ainda não ativou as notificações)`);
 }
+
+// perto do horário: de ~40 min antes até 30 min depois (o GitHub às vezes atrasa a rodada de 5 em 5 min)
+const minAgora = () => { const a = new Date(); return a.getHours() * 60 + a.getMinutes(); };
+function perto(t) { const [h, mi] = String(t.hora).split(':').map(Number), alvo = h * 60 + mi; return minAgora() >= alvo - 40 && minAgora() <= alvo + 30; }
 
 async function main() {
   const [tasks, done, perfis] = await Promise.all([listar('tasks'), listar('done'), listar('perfis').catch(() => [])]);
@@ -194,6 +199,7 @@ async function main() {
         await enviar(quem.id, {title: `${de} marcou uma obrigação pra você`, body: t.name, tag: 'nova-' + t.id});
       }
       await marcar(t.id, 'notificado');
+      if (t.freq === 'unica' && t.hora && t.date === todayKey() && perto(t)) { t.lembrado = true; await marcar(t.id, 'lembrado'); }   // já avisou com o horário: sem segundo aviso
     }
     if (!novas.length) console.log('nenhuma tarefa nova');
 
@@ -225,12 +231,11 @@ async function main() {
     }
 
     // 2) lembrete perto do horário: ~30 min antes, pra quem vai fazer (ou pra todos, se for "qualquer um")
-    const agora = new Date(), minAgora = agora.getHours() * 60 + agora.getMinutes();
-    const perto = tasks.filter(t => t.freq === 'unica' && t.hora && t.date === todayKey() && !t.lembrado && !doneIds.has(doneId(t)))
-      .filter(t => { const [h, mi] = t.hora.split(':').map(Number), alvo = h * 60 + mi; return minAgora >= alvo - 45 && minAgora <= alvo + 30; /* janela larga: o GitHub às vezes atrasa */ });
-    for (const t of perto) {
+    const lembrar = tasks.filter(t => t.freq === 'unica' && t.hora && t.date === todayKey() && !t.lembrado && !doneIds.has(doneId(t)) && perto(t));
+    for (const t of lembrar) {
       const quem = memberById(t.resp), para = quem ? [quem] : MEMBERS;
-      for (const m of para) await enviar(m.id, {title: 'Está quase na hora da sua obrigação', body: `${t.name} · às ${t.hora}`, tag: 'lembrete-' + t.id});
+      const [h, mi] = t.hora.split(':').map(Number), passou = minAgora() >= h * 60 + mi;
+      for (const m of para) await enviar(m.id, {title: passou ? 'Está na hora da sua obrigação' : 'Está quase na hora da sua obrigação', body: `${t.name} · às ${t.hora}`, tag: 'lembrete-' + t.id});
       await marcar(t.id, 'lembrado');
     }
   }
