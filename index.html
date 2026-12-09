@@ -1501,7 +1501,7 @@ function viewHoje(){
   const due = S.tasks.filter(t => hoje ? isDueToday(t) : dueOn(t, dia));
   const pessoas = ordemMembros().filter(m => !S.filtro || S.filtro === m.id);
 
-  let h = cardsTroca() + familyRow() + weekStrip();
+  let h = cardNotif() + cardsTroca() + familyRow() + weekStrip();
   const titulo = hoje ? 'Hoje' : dia.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'short'}).replace(/^./, c => c.toUpperCase());
   h += '<div style="height:20px"></div>';
 
@@ -2278,6 +2278,18 @@ async function responderTroca(id, aceita){
   await store.set('trocas', id, {status: 'aceita', resp: Date.now()});
   somConcluido();
   pilula(`${ICON.check}<span>Trocado! Sua roupa agora é na <b>${DIA_LONGO[x.diaDe]}</b></span>`, 'ok', 3200);
+}
+// sem notificação ligada, nada chega no celular: o Hoje pede pra ativar (um toque), até ativar ou dispensar
+function cardNotif(){
+  if (!store || store.mode !== 'firebase' || S.demo || notifAtiva()) return '';
+  const adiado = +(safeGet('casa-notif-depois') || 0); if (Date.now() < adiado) return '';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const texto = !temPush() || !standalone
+    ? 'Pra receber os avisos, abra o app pelo ícone da Tela de Início e ative aqui.'
+    : 'Às 8h chegam suas tarefas do dia, e você é avisado quando marcarem algo pra você.';
+  return `<div class="group tr-card"><div class="tr-top"><span class="avatar" style="background-color:var(--red);color:#fff"><span style="display:block;width:17px;height:17px">${svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 2)}</span></span><span class="body"><b>${notifMsg ? esc(notifMsg) : 'Ative as notificações'}</b>
+    <span>${texto}</span></span></div>
+    <div class="tr-bts"><button class="tr-nao" data-act="notif-depois">Agora não</button>${temPush() && standalone ? `<button class="tr-sim" data-act="notif">Ativar</button>` : ''}</div></div>`;
 }
 function cardsTroca(){
   const eu = S.me; let h = '';
@@ -3281,6 +3293,7 @@ function demoMercadoAviso(){
   demoIr('pegar', T0 + VISTA + 3 * PASSO + 1400);
 }
 function demoFim(){
+  safeSet('casa-ag-dica', '1');
   demoLimpar(); document.body.classList.remove('demo-on');
   S.demo = null; S.filtro = null; S.dia = 0; S.tab = 'hoje'; render(); window.scrollTo(0, 0);
   const ov = document.getElementById('demo'); if (!ov) return;
@@ -3498,6 +3511,7 @@ document.addEventListener('click', async e => {
     case 'troca-visto': return store.set('trocas', id, {visto: true});
     case 'set-me': { const primeira = !memberById(S.me); S.me = id; safeSet('casa-eu', id); atualizarDonoInscricao(); if (primeira){ S.tab = 'hoje'; window.scrollTo(0, 0); } render(); return; }
     case 'notif': return ativarNotificacoes();
+    case 'notif-depois': safeSet('casa-notif-depois', String(Date.now() + 3 * 864e5)); notifMsg = ''; return render();
     case 'pick-me': return pickMe();
     case 'ag-novo': return agendaForm();
     case 'ag-atalho': return agendaForm(null, {name: id});
