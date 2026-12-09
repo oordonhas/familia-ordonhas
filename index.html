@@ -982,6 +982,7 @@
   #pilula.acao{pointer-events:auto;padding-right:8px}
   .pl-desf{margin-left:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#64d2ff;font:600 14px/1 var(--f-text)}
   #pilula svg{width:17px;height:17px;flex:0 0 17px}
+  .nt-sino{display:grid;place-items:center}.nt-sino svg{width:18px!important;height:18px!important;max-width:none}
   #pilula b{font-weight:600}
   #pilula.ok svg{color:#34c759}
   #pilula.erro{background:#ff3b30}
@@ -2287,7 +2288,7 @@ function cardNotif(){
   const texto = !temPush() || !standalone
     ? 'Pra receber os avisos, abra o app pelo ícone da Tela de Início e ative aqui.'
     : 'Às 8h chegam suas tarefas do dia, e você é avisado quando marcarem algo pra você.';
-  return `<div class="group tr-card"><div class="tr-top"><span class="avatar" style="background-color:var(--red);color:#fff"><span style="display:block;width:17px;height:17px">${svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 2)}</span></span><span class="body"><b>${notifMsg ? esc(notifMsg) : 'Ative as notificações'}</b>
+  return `<div class="group tr-card"><div class="tr-top"><span class="avatar" style="background-color:var(--red);color:#fff"><span class="nt-sino">${svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 2)}</span></span><span class="body"><b>${notifMsg ? esc(notifMsg) : 'Ative as notificações'}</b>
     <span>${texto}</span></span></div>
     <div class="tr-bts"><button class="tr-nao" data-act="notif-depois">Agora não</button>${temPush() && standalone ? `<button class="tr-sim" data-act="notif">Ativar</button>` : ''}</div></div>`;
 }
