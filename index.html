@@ -1366,8 +1366,15 @@ const fotoDe = id => S.perfis.find(p => p.id === id)?.foto || FOTOS_PADRAO[id] |
 function avatar(m, cls = ''){
   if (!m) return `<span class="avatar none ${cls}">?</span>`;
   const f = fotoDe(m.id);
-  return f ? `<span class="avatar ${cls}" style="background-image:url('${f}')"></span>`
-           : `<span class="avatar ${cls}" style="background-color:${m.color}">${esc(m.name.charAt(0))}</span>`;
+  return f ? `<span class="avatar ${cls}" data-av="${m.id}" data-cls="${cls}" style="background-image:url('${f}')"></span>`
+           : `<span class="avatar ${cls}" data-av="${m.id}" data-cls="${cls}" style="background-color:${m.color}">${esc(m.name.charAt(0))}</span>`;
+}
+// as fotos chegam do banco depois que a tela já apareceu: troca só a letra pela foto, sem redesenhar a tela
+function trocarFotos(){
+  document.querySelectorAll('[data-av]').forEach(el => {
+    const f = fotoDe(el.dataset.av); if (!f || el.dataset.f === '1') return;
+    el.style.backgroundImage = `url('${f}')`; el.style.backgroundColor = ''; el.textContent = ''; el.dataset.f = '1';
+  });
 }
 const empty = (t, s, extra = '') => `<div class="empty"><b>${t}</b>${s}${extra}</div>`;
 const header = t => `<div class="header">${t}</div>`;
@@ -2127,7 +2134,15 @@ function viewSplash(){
     <div class="sp-nome">${'Família Ordonhas'.split('').map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</div>
   </div>`;
 }
-function fimSplash(){ if (!S.splash) return; S.splash = false; render(); }
+// a abertura só termina quando as tarefas, as fotos e o histórico já chegaram do banco (no máximo 12 s)
+let splashT0 = 0;
+function fimSplash(){
+  if (!S.splash) return;
+  splashT0 ||= Date.now();
+  const falta = store && store.mode === 'firebase' && !['tasks', 'done', 'perfis'].every(c => S.carregado.has(c));
+  if (falta && Date.now() - splashT0 < 12000) return setTimeout(fimSplash, 150);
+  S.splash = false; render();
+}
 setTimeout(fimSplash, 2600);
 
 function viewPerfis(){
@@ -2488,7 +2503,14 @@ function somNotificacoes(tempos = [.4, 1.3, 2.2]){
     const f = SOM.ctx.createBufferSource(); f.buffer = SOM.buf; f.connect(SOM.ctx.destination); f.start(t0 + d); SOM.fontes.push(f);
   });
 }
-document.addEventListener('pointerdown', somDestravar, {passive: true, capture: true});
+// no iPhone o som só é liberado num toque que termina (touchend/click), não no pointerdown;
+// tocar um som mudo nesse toque destrava o áudio pro resto do uso
+function somDestravarToque(){
+  somDestravar();
+  try { if (SOM.ctx && !SOM.mudo){ const b = SOM.ctx.createBuffer(1, 1, 22050), f = SOM.ctx.createBufferSource(); f.buffer = b; f.connect(SOM.ctx.destination); f.start(0); SOM.mudo = true; } } catch {}
+}
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, somDestravarToque, {passive: true, capture: true}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SOM.ctx && SOM.ctx.state !== 'running') SOM.ctx.resume?.().catch(() => {}); });
 let tourIdx = -1, tourTimer = 0, tourSeq = [];
 // explicação das tarefas: a pessoa mesma toca nos círculos (igual no app)
 function tourReal(){
@@ -2740,7 +2762,7 @@ function render(){
   if (telaCheia){
     $('#titulo').innerHTML = '';
     const cena = S.onb ? 'onb' : S.apres ? 'ap' + S.apres : S.splash ? 'splash' : 'perfis';
-    if (cena !== 'onb' && $('#view').dataset.cena === cena) return;   // mesma cena: não reinicia a animação
+    if (cena !== 'onb' && $('#view').dataset.cena === cena){ trocarFotos(); return; }   // mesma cena: não reinicia a animação, só põe as fotos que chegaram
     $('#view').dataset.cena = cena;
     if (cena === 'perfis' || cena === 'splash') window.scrollTo(0, 0);
     $('#view').innerHTML = S.onb ? viewOnboarding() : S.apres ? viewApresentacao() : S.splash ? viewSplash() : viewPerfis();
