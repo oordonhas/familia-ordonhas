@@ -89,6 +89,24 @@ function dataCurta(key) {
 // separa com " · ": nomes como "Limpar a cozinha e a lavanderia" já têm "e" no meio
 const lista = a => a.join(' · ');
 
+/* ---------- rede: tenta de novo se a conexão falhar (no GitHub às vezes dá tempo esgotado) ---------- */
+import dns from 'node:dns';
+try { dns.setDefaultResultOrder('ipv4first'); } catch {}
+const fetchBase = globalThis.fetch;
+globalThis.fetch = async (url, opt) => {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetchBase(url, {...opt, signal: AbortSignal.timeout(20000)});
+      if (r.status >= 500 && i < 4) throw new Error('servidor ' + r.status);
+      return r;
+    } catch (e) {
+      if (i >= 4) throw e;
+      console.log(`conexão falhou (${e.cause?.code || e.message}), tentando de novo (${i}/3)…`);
+      await new Promise(ok => setTimeout(ok, 3000 * i));
+    }
+  }
+};
+
 /* ---------- Firestore (API REST) ---------- */
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/casas/${encodeURIComponent(CASA)}`;
 function val(v) {
