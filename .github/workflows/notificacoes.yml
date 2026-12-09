@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 5
     env:
       TZ: America/Sao_Paulo
+      NODE_OPTIONS: --dns-result-order=ipv4first
       FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
       CASA_CODIGO: ${{ secrets.CASA_CODIGO }}
@@ -34,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install --no-audit --no-fund
       - name: Escolher o envio
         id: modo
