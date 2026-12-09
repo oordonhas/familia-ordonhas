@@ -2465,7 +2465,21 @@ function viewTour(){
 function tourAtual(){ const tr = document.getElementById('tv-trilho'); return tr ? Math.round(tr.scrollLeft / tr.clientWidth) : 0; }
 /* ---------- som de notificação: toca 3 vezes, junto com as 3 notificações caindo na tela ---------- */
 const SOM = {ctx: null, buf: null, fontes: []};
+/* No iPhone o som do app (Web Audio) obedece a chave do silencioso. "playback" faz o som do app tocar
+   mesmo no silencioso, como vídeo e música. No iOS antigo sem essa opção, usamos <audio>, que também toca. */
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+const SOM_EL = {};
+function somEl(nome){
+  if (!SOM_EL[nome]){
+    const src = nome === 'ok' ? (window.SOM_OK || 'audio/concluido.mp3') : (window.SOM_NOTIF || 'audio/notificacao.mp3');
+    const a = new Audio(src); a.preload = 'auto'; a.setAttribute('playsinline', ''); SOM_EL[nome] = a;
+  }
+  return SOM_EL[nome];
+}
+const usarElemento = () => !navigator.audioSession;
+function tocarEl(nome){ try { const a = somEl(nome).cloneNode(); a.play().catch(() => {}); return a; } catch {} }
 function somDestravar(){            // o iPhone só libera som depois de um toque
+  if (usarElemento()) try { ['ok', 'notif'].forEach(n => { const a = somEl(n); if (!a.dataset.ok){ a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; a.dataset.ok = '1'; }).catch(() => { a.muted = false; }); } }); } catch {}
   try {
     if (!SOM.ctx){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return; SOM.ctx = new C(); }
     if (SOM.ctx.state === 'suspended') SOM.ctx.resume();
@@ -2486,6 +2500,7 @@ function somDestravar(){            // o iPhone só libera som depois de um toqu
   } catch {}
 }
 function somConcluido(){
+  if (usarElemento()){ tocarEl('ok'); return; }
   try {
     if (!SOM.ctx) return;
     if (SOM.ctx.state === 'suspended') SOM.ctx.resume();
@@ -2493,9 +2508,10 @@ function somConcluido(){
     const f = SOM.ctx.createBufferSource(); f.buffer = SOM.ok; f.connect(SOM.ctx.destination); f.start();
   } catch {}
 }
-function somParar(){ SOM.fontes.forEach(f => { try { f.stop(); } catch {} }); SOM.fontes = []; SOM.pendente = false; }
+function somParar(){ SOM.fontes.forEach(f => { try { f.stop ? f.stop() : clearTimeout(f); } catch {} }); SOM.fontes = []; SOM.pendente = false; }
 function somNotificacoes(tempos = [.4, 1.3, 2.2]){
   somParar();
+  if (usarElemento()){ tempos.forEach(d => SOM.fontes.push(setTimeout(() => tocarEl('notif'), d * 1000))); return; }
   if (!SOM.ctx) return;
   if (!SOM.buf){ SOM.pendente = tempos; return; }
   const t0 = SOM.ctx.currentTime;
