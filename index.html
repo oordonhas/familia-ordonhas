@@ -2732,7 +2732,7 @@ function viewApresentacao(){
 
   if (cena === 'tour') return viewTour();
   if (cena === 3){
-    const minhas = S.tasks.filter(t => t.freq !== 'unica' && (t.resp === S.me || (t.pool || []).includes(S.me))).sort(ordemTarefas);
+    const minhas = S.tasks.filter(t => t.freq !== 'unica' && (t.resp === S.me || (t.resp === 'rodizio' && poolOf(t).some(m => m.id === S.me)))).sort(ordemTarefas);
     const diarias = minhas.filter(t => t.freq === 'diaria'), outras = minhas.filter(t => t.freq !== 'diaria');
     let n = 0; const d = () => `style="--d:${(.35 + n++ * .09).toFixed(2)}s"`;
     const bloco = (titulo, lista, det) => lista.length ? `<div class="o-sec ap-in" ${d()}>${titulo}</div><div class="o-card o-lista ap-in" style="--d:${(.35 + (n - 1) * .09).toFixed(2)}s">${lista.map(t =>
@@ -2963,7 +2963,7 @@ function taskForm(t, preset){
         const oc = roupaOcupada(resp.value, t.id), choque = freq === 'semana' ? days.find(d => oc.has(d)) : undefined;
         if (choque !== undefined){ err.textContent = diaRoupa(choque, oc); return; }
       }
-      const data = {name, resp: resp.value, freq, days: freq === 'semana' ? days : [], date: freq === 'unica' ? date : null, note: t.note || '', pool, offset: 0};
+      const data = {name, resp: resp.value, freq, days: freq === 'semana' ? days : [], date: freq === 'unica' ? date : null, note: t.note || '', pool: resp.value === 'rodizio' ? pool : [], offset: 0};   // 'pool' só vale no revezamento
       if (resp.value === 'rodizio'){
         const ms = MEMBERS.filter(m => pool.includes(m.id)), n = ms.length;
         const idx = Math.max(0, ms.findIndex(m => m.id === first.value));
